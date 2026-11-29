@@ -45,7 +45,7 @@ function adminLog(A){
   var D=A.deliveries;
   if(!D)return '<div class="card"><div class="empty"><b>Журнал недоступний</b>Перевірте, що інтеграція Notion має доступ до бази «Журнал розсилки».</div></div>';
   if(!D.length)return '<div class="card"><div class="empty"><b>Розсилок ще не було</b>Тут з\'являтимуться повідомлення про публікацію сет-листа, апдейти й нагадування.</div></div>';
-  var kc={'Публікація':'🎶','Апдейт':'🔄','Нагадування':'🔔'},G=[];
+  var kc={'Публікація':'🎶','Апдейт':'🔄','Нагадування':'🔔','Побажання':'🗳'},G=[];
   D.forEach(function(x){var g=G[G.length-1];
     if(g&&g.kind===x.kind&&g.date===x.date&&Math.abs(Date.parse(g.at)-Date.parse(x.at))<12e4)g.items.push(x);
     else G.push({kind:x.kind,date:x.date,at:x.at,items:[x]})});

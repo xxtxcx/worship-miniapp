@@ -223,3 +223,40 @@ assert.strictEqual(L.photoOf({ files: [] }), ''); assert.strictEqual(L.photoOf(u
   const withNotes = B.publishMessage(svc, null, [{ t: 'mom', x: 'Інтро' }, { t: 'song', id: 'a', k: 'B' }, { t: 'note', x: 'без extended' }, { t: 'mom', x: 'Модератор' }], t, now);
   assert(withNotes.includes('◦ Інтро\n1. Holy Spirit (B)\n   💬 без extended\n◦ Модератор'), withNotes);
 }
+
+// Побажання: створення, неповна відповідь, голос, сповіщення коли відповіли всі, доступ, закриття після дедлайну
+(async () => {
+  await new Promise((r) => setTimeout(r, 300)); // після асинхронних тестів вище, бо вони теж підміняють L
+  const P = require('../api/_poll'), B = require('../api/_bot');
+  const db = { polls: [], wishes: [] }, sent = [];
+  const plain = (props) => { const o = {}; for (const [k, v] of Object.entries(props)) o[k] = v.title || v.rich_text ? { rich_text: (v.title || v.rich_text).map((t) => ({ plain_text: t.text.content })) } : v; return o; };
+  const old = { notion: L.notion, queryAll: L.queryAll, me: L.currentPerson, admins: L.adminIds, send: global.fetch };
+  L.notion = async (m, path, body) => {
+    if (path.includes('/query')) return { results: db.polls.slice().reverse() };
+    if (m === 'POST') { const list = body.parent.database_id === L.DB.polls ? db.polls : db.wishes; list.push({ id: String(db.polls.length * 100 + db.wishes.length + 1).padStart(32, '0'), properties: plain(body.properties) }); return list[list.length - 1]; }
+    const pg = [...db.polls, ...db.wishes].find((x) => path.endsWith(x.id)); Object.assign(pg.properties, plain(body.properties)); return pg;
+  };
+  L.queryAll = async (id, f) => db.wishes.filter((w) => w.properties['Збір'].rich_text[0].plain_text === f.rich_text.equals);
+  process.env.ADMIN_CHAT_IDS = '999';
+  global.fetch = async (u, o) => { sent.push(JSON.parse(o.body)); return { json: async () => ({ ok: true }) }; };
+  const people = new Map([['a', { id: 'a', name: 'Оля', chatId: '1', active: true }], ['b', { id: 'b', name: 'Лі', chatId: '', active: true }]]);
+  const call = async (who, body, admin = false) => { L.currentPerson = async () => ({ me: people.get(who), people, isAdmin: admin }); let out; await P({ method: body ? 'POST' : 'GET', body }, { status(c) { return { json(b) { out = { code: c, body: b }; } }; } }); return out; };
+  const d1 = '2099-12-06', d2 = '2099-12-13';
+  assert.strictEqual((await call('a', { action: 'create', dates: [{ d: d1 }], deadline: '2099-12-01' })).code, 403);
+  const c = await call('a', { action: 'create', dates: [{ d: d2 }, { d: d1 }], deadline: '2099-12-01' }, true);
+  assert.strictEqual(c.code, 200); assert.strictEqual(c.body.poll.title, 'Побажання на грудень'); assert.deepStrictEqual(c.body.poll.dates.map((x) => x.d), [d1, d2]);
+  const id = c.body.poll.id;
+  assert.strictEqual((await call('a', { action: 'vote', pollId: id, answers: { [d1]: 'y' } })).code, 400, 'all dates required');
+  const v = await call('a', { action: 'vote', pollId: id, answers: { [d1]: 'y', [d2]: 'n' }, comment: 'ок' });
+  assert.strictEqual(v.code, 200); assert(!v.body.admin, 'member sees no one else'); assert.strictEqual(sent.length, 0);
+  await call('b', { action: 'vote', pollId: id, answers: { [d1]: 'k', [d2]: 'k' } });
+  assert(sent.some((m) => String(m.chat_id) === '999' && m.text.includes('Відповіли всі')), 'admin notified');
+  await call('a', { action: 'vote', pollId: id, answers: { [d1]: 'k', [d2]: 'n' } });
+  assert.strictEqual(db.wishes.length, 2, 'revote updates the row'); assert.strictEqual(sent.length, 1, 'notified once');
+  const s = await call('a', null, true);
+  assert.deepStrictEqual(s.body.admin.byDate[d1].votes, { a: 'k', b: 'k' });
+  await P.closeExpired(people, '2099-12-02');
+  assert.strictEqual((await call('a', { action: 'vote', pollId: id, answers: { [d1]: 'y', [d2]: 'y' } })).code, 409, 'closed after deadline');
+  Object.assign(L, { notion: old.notion, queryAll: old.queryAll, currentPerson: old.me }); global.fetch = old.send;
+  console.log('poll tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });

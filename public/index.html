@@ -313,6 +313,7 @@ button,.row{touch-action:manipulation}
 <div class="app" id="app"><div class="center"><div><div class="spin"></div>Завантаження…</div></div></div>
 
 <script src="/structure.js"></script>
+<script src="/wish.js"></script>
 <script>
 'use strict';
 /* ---------- Telegram і тема ---------- */
@@ -506,7 +507,7 @@ function viewSunday(){
   var svc=mySunday();
   if(!svc){
     if(!S.services.length)return '<div class="pad"><div class="hero"><span class="eyebrow">Найближчий місяць</span><div class="t2">Служінь на найближчі 30 днів ще немає</div><div class="meta">Коли їх додадуть у Notion, вони з\'являться тут.</div></div></div>';
-    return '<div class="pad"><div class="hero"><span class="eyebrow">Найближчий місяць</span><div class="t2">Тебе немає в графіку на цей місяць</div><div class="meta">Вчасно проголосуй за свої побажання щодо служіння, і тут з\'явиться склад та сет-лист. Репертуар лишається доступним.</div><div><span class="pill warn"><span class="dot"></span>0 служінь у найближчі 30 днів</span></div></div><button class="btn soft" data-tab="rep">Відкрити репертуар</button></div>'}
+    return '<div class="pad"><div class="hero"><span class="eyebrow">Найближчий місяць</span><div class="t2">Тебе немає в графіку на цей місяць</div><div class="meta">Вчасно проголосуй за свої побажання щодо служіння, і тут з\'явиться склад та сет-лист. Репертуар лишається доступним.</div><div><span class="pill warn"><span class="dot"></span>0 служінь у найближчі 30 днів</span></div></div><button class="btn soft" data-tab="rep">Відкрити репертуар</button>'+wishCard()+'</div>'}
   return '<div class="pad">'+serviceBody(svc)+'</div>'}
 
 function calSeg(){return '<div class="seg" role="group" aria-label="Графік"><button data-calmode="next" aria-pressed="'+(S.calMode==='next')+'">Найближчі</button><button data-calmode="past" aria-pressed="'+(S.calMode==='past')+'">Минулі</button></div>'}
@@ -543,7 +544,7 @@ function viewCal(){
   var head=mine?'<span class="pill"><span class="dot"></span>Ви служите: '+mine+' з '+S.services.length+'</span>':'<span class="pill warn"><span class="dot"></span>Тебе немає в графіку на цей місяць</span>';
   var ed=S.me.isAdmin&&S.schedEdit;
   var bar=S.me.isAdmin?'<div class="schedbar">'+(ed?'<button class="btn" data-snew>＋ Нове служіння</button><button class="btn ghost" data-act="schedEdit">Готово</button>':'<button class="btn soft" data-act="schedEdit">✎ Редагувати графік</button>')+'</div>':'';
-  return '<div class="pad">'+calSeg()+'<div>'+head+'</div>'+bar+(S.services.length?'<div class="card"><h2>Найближчі служіння</h2><div class="list">'+S.services.map(function(u){var vis=u.mine||S.me.seeAll||ed;
+  return '<div class="pad">'+calSeg()+'<div>'+head+'</div>'+wishCard()+bar+(S.services.length?'<div class="card"><h2>Найближчі служіння</h2><div class="list">'+S.services.map(function(u){var vis=u.mine||S.me.seeAll||ed;
    var tag=u.isLead?'<span class="pill lead">ви лід</span>':u.mine?'<span class="pill">ви служите</span>':'<span class="rowsub">не в складі</span>';
    var la=u.leadIds&&u.leadIds[0]?'<span class="ava-wrap">'+avatar(u.leadIds[0],u.lead[0],'l ring')+'</span>':pairAva(u);
    var inner=la+'<span class="rowmain"><span class="rowtitle">'+fmt(u.date).slice(0,5)+' · '+wds(u.date)+'</span><br><span class="rowsub">'+esc(u.type||'Служіння')+' · лід: '+esc(u.lead.join(', ')||'не призначений')+'</span></span>'+tag+(vis?'<span class="chev">›</span>':'');
@@ -776,8 +777,10 @@ function ppRows(){
   var e=S.sched,L2=S.stack[S.stack.length-1],role=L2&&L2.role,cur=e.roles[role]||[],q=(S.pq||'').toLowerCase().trim();
   var other={};SCHED_ROLES.forEach(function(r){if(r[0]!==role)(e.roles[r[0]]||[]).forEach(function(i){(other[i]=other[i]||[]).push(r[0])})});
   var list=S.people.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (b.active?1:0)-(a.active?1:0)||a.name.localeCompare(b.name,'uk')});
-  return list.map(function(p){var on=cur.indexOf(p.id)>-1,n=schedLoad(p.id);
-    return '<button class="row" data-pp="'+p.id+'">'+avatar(p.id,p.name)+'<span class="rowmain"><span class="rowtitle">'+esc(p.name)+'</span><br><span class="rowsub">'+(n?n+' у графіку':'ще не в графіку')+(other[p.id]?' · тут же: '+esc(other[p.id].join(', ')):'')+(p.active?'':' · неактивний')+'</span></span><span class="key'+(on?' hi':'')+'">'+(on?'✓':'')+'</span></button>'}).join('')||'<div class="empty">Нікого не знайдено.</div>'}
+  var row=function(p,tag,note){var on=cur.indexOf(p.id)>-1,voted=tag!==undefined,n=voted?wishMonthLoad(p.id,e.date):schedLoad(p.id);
+    return '<button class="row" data-pp="'+p.id+'">'+avatar(p.id,p.name)+'<span class="rowmain"><span class="rowtitle">'+esc(p.name)+'</span><br><span class="rowsub">'+(voted?'служінь цього місяця: '+n:n?n+' у графіку':'ще не в графіку')+(other[p.id]?' · тут же: '+esc(other[p.id].join(', ')):'')+(p.active?'':' · неактивний')+(note?' · 💬 '+esc(note):'')+'</span></span>'+(tag||'')+'<span class="key'+(on?' hi':'')+'">'+(on?'✓':'')+'</span></button>'};
+  var grouped=list.length?wishGroups(e.date,list,row):null;
+  return (grouped!==null?grouped:list.map(function(p){return row(p)}).join(''))||'<div class="empty">Нікого не знайдено.</div>'}
 function ppickLayer(){
   var L2=S.stack[S.stack.length-1];
   return '<div class="layer sheet" data-layer="ppick"><div class="lhead"><button class="iconbtn" data-back aria-label="Закрити">✕</button><div class="t">'+esc(L2.role)+'</div></div>'
@@ -802,15 +805,15 @@ function render(){
   var app=$('#app');
   if(S.err){app.innerHTML=S.err;return}
   if(!S.me){return}
-  var keep=0,sc=$('#screen');if(sc)keep=sc.scrollTop;var pk=$('#pscreen'),pkeep=pk?pk.scrollTop:0,sk=$('#sscreen'),skeep=sk?sk.scrollTop:0,prevDepth=S.lastDepth||0;
-  var layers=S.stack.map(function(l){return l.type==='song'?songLayer(l):l.type==='service'?serviceLayer(l):l.type==='live'?liveLayer(l):l.type==='sched'?schedLayer():l.type==='ppick'?ppickLayer():l.type==='build'?builderLayer():pickerLayer()}).join('');
+  var ws=$('#wscreen'),wkeep=ws?ws.scrollTop:0,keep=0,sc=$('#screen');if(sc)keep=sc.scrollTop;var pk=$('#pscreen'),pkeep=pk?pk.scrollTop:0,sk=$('#sscreen'),skeep=sk?sk.scrollTop:0,prevDepth=S.lastDepth||0;
+  var layers=S.stack.map(function(l){return l.type==='song'?songLayer(l):l.type==='service'?serviceLayer(l):l.type==='live'?liveLayer(l):l.type==='sched'?schedLayer():l.type==='ppick'?ppickLayer():l.type.charAt(0)==='w'?wishLayer(l):l.type==='build'?builderLayer():pickerLayer()}).join('');
   var tabs=[['sunday','<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>','Неділя'],['rep','<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>','Репертуар'],['cal','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>','Графік']];if(S.me.isAdmin)tabs.push(['admin','<svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>','Адмін']);
   var nav='<nav class="nav" id="nav">'+tabs.map(function(x){return '<button data-tab="'+x[0]+'"'+(S.tab===x[0]?' aria-current="page"':'')+'>'+x[1]+x[2]+'</button>'}).join('')+'</nav>';
   app.innerHTML='<div class="screen" id="screen">'+(S.tab==='sunday'?viewSunday():S.tab==='rep'?viewRep():S.tab==='admin'&&S.me.isAdmin?viewAdmin():viewCal())+'</div>'+nav+layers+'';
   var ls=app.querySelectorAll(':scope > .layer');for(var li=0;li<ls.length&&li<prevDepth;li++)ls[li].classList.add('static');
   S.lastDepth=S.stack.length;
   loadAvatars();
-  var ns=$('#screen');if(ns)ns.scrollTop=keep;var np=$('#pscreen');if(np)np.scrollTop=pkeep;var nss=$('#sscreen');if(nss){nss.scrollTop=skeep;if(skeep>60)nss.closest('.layer').classList.add('scrolled')}
+  var ns=$('#screen');if(ns)ns.scrollTop=keep;var nws=$('#wscreen');if(nws&&prevDepth===S.stack.length)nws.scrollTop=wkeep;var np=$('#pscreen');if(np)np.scrollTop=pkeep;var nss=$('#sscreen');if(nss){nss.scrollTop=skeep;if(skeep>60)nss.closest('.layer').classList.add('scrolled')}
   var q=$(S.stack.length&&S.stack[S.stack.length-1].type==='pick'?'#pq':'#q');if(q&&S.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(tg&&tg.BackButton){if(S.stack.length)tg.BackButton.show();else tg.BackButton.hide()}
 }
@@ -862,7 +865,7 @@ document.addEventListener('click',function(e){
   if(d.slead){var ls=S.sched.leads,li=ls.indexOf(d.slead);if(li>-1)ls.splice(li,1);else ls.push(d.slead);render();return}
   if(d.prm){var pr=d.prm.split('|'),arr=S.sched.roles[pr[0]]||[],pi=arr.indexOf(pr[1]);if(pi>-1)arr.splice(pi,1);if(pr[0]==='Вокал'){var lj=S.sched.leads.indexOf(pr[1]);if(lj>-1)S.sched.leads.splice(lj,1)}render();return}
   if(d.padd){S.pq='';S.stack.push({type:'ppick',role:d.padd});render();return}
-  if(d.pp){var rl=top.role,ra=S.sched.roles[rl]=S.sched.roles[rl]||[],ri=ra.indexOf(d.pp);if(ri>-1){ra.splice(ri,1);if(rl==='Вокал'){var lk=S.sched.leads.indexOf(d.pp);if(lk>-1)S.sched.leads.splice(lk,1)}}else ra.push(d.pp);var pl=document.getElementById('pplist');if(pl){pl.innerHTML=ppRows();loadAvatars()}else render();return}
+  if(d.pp){var rl=top.role,ra=S.sched.roles[rl]=S.sched.roles[rl]||[],ri=ra.indexOf(d.pp);if(ri<0&&wishVote(S.sched.date,d.pp)==='n'&&top.sure!==d.pp){top.sure=d.pp;toast(personName(d.pp)+': вихідний. Натисніть ще раз, щоб поставити');return}if(ri>-1){ra.splice(ri,1);if(rl==='Вокал'){var lk=S.sched.leads.indexOf(d.pp);if(lk>-1)S.sched.leads.splice(lk,1)}}else ra.push(d.pp);var pl=document.getElementById('pplist');if(pl){pl.innerHTML=ppRows();loadAvatars()}else render();return}
   if(d.live){openLive(d.live);return}
   if(d.lgo!==undefined&&top&&top.type==='live'){var to=+d.lgo;if(to>=0&&to<liveItems(top).length){top.i=to;updateLive(top,true)}return}
   if(d.lk&&top&&top.type==='live'){var I=liveInfo(top);top.st.k[I.it.id]=(top.st.k[I.it.id]||0)+(+d.lk);liveSave(top);updateLive(top,false);return}
@@ -946,6 +949,7 @@ api('/api/bootstrap').then(function(r){
   applyBoot(r);render();
   if(uid)lsSet(BOOT_KEY,{uid:uid,t:Date.now(),r:{me:S.me,songs:S.songs,services:S.services,people:S.people},counts:S.counts||{}});
   loadCounts();
+  loadWish(wishStartParam()==='wish');
   api('/api/ping',{method:'POST'}).catch(function(){});
 }).catch(function(e){
   if(e.status===401)fail('Відкрийте через Telegram','Цей застосунок працює лише всередині Telegram, через кнопку бота.');

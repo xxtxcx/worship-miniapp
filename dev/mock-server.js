@@ -69,6 +69,17 @@ http.createServer((req, res) => {
       state.services.sort((a, c) => a.date.localeCompare(c.date)); send(res, 200, { service: sv });
     }); return;
   }
+  if (url.pathname === '/api/poll') {
+    const P = (globalThis.poll = globalThis.poll || { poll: { id: 'w1', title: 'Побажання на грудень', open: true, deadline: day(5), dates: [6, 13, 20].map((n) => ({ d: day(n), t: 'Молодіжка' })) }, mine: null });
+    const adm = () => ({ total: 14, waiting: ['pp5', 'pp13', 'pp7'], comments: [{ id: 'pp0', text: '13-го тільки вокал' }], byDate: Object.fromEntries(P.poll.dates.concat(state.services.map((x) => ({ d: x.date }))).map((x) => [x.d, { votes: { pp0: 'y', pp1: 'y', pp2: 'k', pp3: 'k', pp4: 'n', pp6: 'y', pp8: 'k', pp9: 'n' }, notes: { pp0: '13-го тільки вокал' } }])) });
+    const out = () => ({ ...P, ...(globalThis.admin === '1' ? { admin: adm() } : {}) });
+    if (req.method !== 'POST') return send(res, 200, out());
+    let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { const j = JSON.parse(b);
+      if (j.action === 'vote') P.mine = { answers: j.answers, comment: j.comment };
+      if (j.action === 'create') { P.poll = { ...P.poll, dates: j.dates, deadline: j.deadline, open: true }; P.mine = null; }
+      if (j.action === 'close') P.poll.open = false;
+      send(res, 200, j.action === 'remind' ? { sent: 2, total: 3 } : out()); }); return;
+  }
   if (url.pathname === '/api/bootstrap') return send(res, 200, { me: { id: 'me', name: 'Тест', isAdmin: globalThis.admin === '1', seeAll: true }, songs: songs.map((x) => ({ ...x, n: 0 })), services: forRole(globalThis.role || 'lead'), ...(globalThis.admin === '1' ? { people: PEOPLE } : {}) });
   if (url.pathname === '/api/avatar' && process.env.MOCK_PHOTOS) {
     const n = (parseInt(String(url.searchParams.get('id')).replace(/\D/g, ''), 10) || 1) * 7 % 70 + 1;

@@ -9,6 +9,8 @@ const DB = {
   sets: 'e7f712cfe6d5430bbcf3d9cd90168942',
   requests: 'd408d04660744e3c991d4bae6b2eca92',
   log: '7cac6c189b694912a96644e6c89563c0',
+  polls: '4270dd1d929281bbb647d83dd4fbfcb6',
+  wishes: '4270dd1d9292816eb677c03872ca044b',
 };
 const ROLES = ['Барабани', 'Бас', 'Клавіші', 'Електрогітара', 'Акустична гітара', 'Вокал', 'Звук'];
 const WINDOW_DAYS = 90;

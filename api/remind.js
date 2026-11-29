@@ -21,6 +21,7 @@ module.exports = async (req, res) => {
     }
     for (const x of missing) entries.push({ name: x.name, kind: 'Нагадування', svc: x.svc.name || x.svc.type || '', date: x.svc.date, result: 'Немає chat_id', error: '' });
     await L.logDelivery(entries);
+    await require('./_poll').closeExpired(people).catch((e) => console.error('poll close', e));
     const admin = L.adminIds()[0];
     if (admin && missing.length) {
       const list = missing.map((x) => `${x.name} (${B.fmtDate(x.svc.date)})`).join(', ');
