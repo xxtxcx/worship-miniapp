@@ -36,7 +36,7 @@ const songData = {
 };
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const svc = (id, n, leadName, mine) => ({
-  id, date: day(n), name: 'Молодіжка', type: 'Молодіжка', lead: leadName ? [leadName] : [], leadIds: leadName ? ['p2'] : [], mine, isLead: false, canEdit: false,
+  id, date: day(n), theme: n < 8 ? 'Благодать, що змінює' : '', preacher: n < 8 ? 'Пастор Микола' : '', rehAt: n < 8 ? day(n - 2) + 'T18:30' : '', rehPlace: n < 8 ? 'Церква, мала зала' : '', rehNote: n < 8 ? 'Проганяємо нові пісні.\nЗ собою навушники.' : '', name: 'Молодіжка', type: 'Молодіжка', lead: leadName ? [leadName] : [], leadIds: leadName ? ['p2'] : [], mine, isLead: false, canEdit: false,
   lineup: [{ role: 'Вокал', names: ['Аня', 'Наталя', 'Артур'], ids: ['p1', 'p2', 'p3'], lead: leadName ? [leadName] : [] }, { role: 'Барабани', names: ['Єгор'], lead: [] }, { role: 'Бас', names: ['Андрій'], lead: [] }, { role: 'Клавіші', names: ['Настя'], lead: [] }],
   vocalists: ['Наталя', 'Аня', 'Анна', 'Артур'],
   published: [{ t: 'mom', x: 'Біг інтро' }, { t: 'song', id: 'a1', k: 'D', v: 'Аня' }, { t: 'note', x: '(None like you під час привітання)' }, { t: 'song', id: 'a2', k: 'C', v: 'Наталя' }, { t: 'mom', x: 'Молитва' }, { t: 'note', x: '(продовжуємо трішки попередню пісню..)' }, { t: 'song', id: 'a4', k: 'D', v: 'Анна' }],
@@ -106,6 +106,7 @@ http.createServer((req, res) => {
   if (url.pathname === '/lineup') { try { const h = fs.readFileSync(path.join(__dirname, 'proto', 'lineup.html')); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(h); } catch (e) { res.writeHead(404); return res.end('404'); } }
   if (url.pathname === '/proto1') { try { const h = fs.readFileSync(path.join(__dirname, 'proto', 'tribute-v1.html')); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(h); } catch (e) { res.writeHead(404); return res.end('404'); } }
   if (url.pathname === '/proto') { try { const h = fs.readFileSync(path.join(__dirname, 'proto', 'tribute.html')); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(h); } catch (e) { res.writeHead(404); return res.end('404'); } }
+  if (url.pathname === '/glass') { try { const h = fs.readFileSync(path.join(__dirname, 'proto', 'glass.html')); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(h); } catch (e) { res.writeHead(404); return res.end('404'); } }
   const file = path.join(__dirname, '..', 'public', url.pathname === '/' ? 'index.html' : url.pathname);
   fs.readFile(file, (err, data) => { if (err) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/html; charset=utf-8' }); res.end(data); });
 }).listen(PORT, () => console.log(`http://localhost:${PORT}  (?role=lead|member|none)`));

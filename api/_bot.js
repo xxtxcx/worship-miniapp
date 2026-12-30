@@ -39,6 +39,7 @@ function remindersFor(services, people, today) {
       const others = ids.filter((i) => i !== id).map((i) => people.get(i).name);
       const roles = rolesOf(svc, id);
       const text = `👋 ${me.name}, нагадування!\n\n📅 Через ${diff} ${daysWord(diff)} (${fmtDate(svc.date)}) — ${svc.type || svc.name || 'Служіння'}`
+        + aboutLines(svc)
         + (roles.length ? `\n🎸 Твоя роль: ${roles.join(', ')}` : '') + (others.length ? `\n👥 Разом: ${others.join(', ')}` : '');
       out.push({ chatId: me.chatId, name: me.name, text, diff, svc });
     }
@@ -47,6 +48,7 @@ function remindersFor(services, people, today) {
 }
 
 const kt = (k) => (k === '?' ? 'ще обираємо' : k);
+const aboutLines = (svc) => (svc.theme ? `\n📖 Тема: ${svc.theme}` : '') + (svc.preacher ? `\n🗣 Проповідує: ${svc.preacher}` : '');
 // Що змінилося між двома версіями сет-листа (масиви елементів після cleanItems)
 function diffSetlist(prev, next, titleOf) {
   const songs = (a) => a.filter((x) => x.t === 'song');
@@ -81,7 +83,7 @@ function publishMessage(svc, prev, next, titleOf, now = new Date()) {
   if (!prev) {
     let n = 0;
     const list = next.map((x) => (x.t === 'mom' ? `◦ ${x.x}` : x.t === 'note' ? `   💬 ${x.x}` : `${++n}. ${titleOf(x.id)}${x.k ? ` (${kt(x.k)})` : ''}${x.v ? ` — ${x.v}` : ''}`)).join('\n');
-    return `🎶 Опубліковано сет-лист\n📅 ${when}\n\n${list || 'Без пісень'}`;
+    return `🎶 Опубліковано сет-лист\n📅 ${when}${aboutLines(svc)}\n\n${list || 'Без пісень'}`;
   }
   const d = diffSetlist(prev, next, titleOf);
   return `🔄 Апдейт в сетлисті\n📅 ${when}\n\n${d.join('\n') || 'Дрібні зміни'}`;

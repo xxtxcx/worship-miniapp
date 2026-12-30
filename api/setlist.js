@@ -24,9 +24,11 @@ module.exports = async (req, res) => {
     const clean = L.cleanItems(items, known);
     const json = JSON.stringify(clean);
 
-    const props = { 'Сет-лист (чернетка)': { rich_text: L.richText(json) } };
+    const about = L.aboutProps(req.body);
+    const props = { 'Сет-лист (чернетка)': { rich_text: L.richText(json) }, ...about.props };
     if (publish) props['Сет-лист (опублікований)'] = { rich_text: L.richText(json) };
     await L.notion('PATCH', `/pages/${sid}`, { properties: props });
+    Object.assign(svc, about.values);
 
     const prevPub = svc.published ? L.cleanItems(svc.published, known) : null;
     if (publish) {

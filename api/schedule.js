@@ -29,6 +29,7 @@ module.exports = async (req, res) => {
         'Тип': { select: { name: type } },
         'Лід-вокал': { relation: ok(b.leads).map((x) => ({ id: x })) },
       };
+      Object.assign(props, L.aboutProps(b).props);
       const roles = b.roles && typeof b.roles === 'object' ? b.roles : {};
       for (const r of L.ROLES) props[r] = { relation: ok(roles[r]).map((x) => ({ id: x })) };
       if (id) await L.notion('PATCH', `/pages/${id}`, { properties: props });

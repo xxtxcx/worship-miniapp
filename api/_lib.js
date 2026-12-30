@@ -63,6 +63,30 @@ function parseJson(s) {
   try { return JSON.parse(s); } catch { return null; }
 }
 
+// Тема, проповідник і репетиція: необов'язкові. Пишемо лише те, що прийшло в запиті.
+const ABOUT = { theme: ['Тема', 160], preacher: ['Проповідник', 80], rehPlace: ['Місце репетиції', 120], rehNote: ['Опис репетиції', 500] };
+
+// Час репетиції віддаємо як київський «РРРР-ММ-ДДTГГ:ХХ», хоч би в якій зоні його внесли в Notion.
+function kyivTime(start) {
+  if (!start) return '';
+  if (!/(Z|[+-]\d\d:\d\d)$/.test(start)) return start.slice(0, 16);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(start)).replace(' ', 'T');
+}
+function aboutProps(body) {
+  const props = {}, values = {};
+  for (const [key, [name, max]] of Object.entries(ABOUT)) {
+    if (typeof body[key] !== 'string') continue;
+    const flat = key === 'rehNote' ? body[key].replace(/[^\S\n]+/g, ' ') : body[key].replace(/\s+/g, ' ');
+    values[key] = flat.trim().slice(0, max);
+    props[name] = { rich_text: richText(values[key]) };
+  }
+  if (body.rehAt === '' || /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(body.rehAt)) {
+    values.rehAt = body.rehAt;
+    props['Репетиція'] = { date: body.rehAt ? { start: body.rehAt + ':00', time_zone: 'Europe/Kyiv' } : null };
+  }
+  return { props, values };
+}
+
 /* ---------- Кеш у пам'яті інстансу ---------- */
 const store = new Map();
 function cached(key, ttlMs, fn) {
@@ -320,6 +344,11 @@ function parseService(pg) {
     type: p['Тип'].select ? p['Тип'].select.name : '',
     leadIds: rel(p['Лід-вокал']),
     roles: ROLES.map((r) => ({ role: r, ids: rel(p[r]) })),
+    theme: text(p['Тема']).trim(),
+    preacher: text(p['Проповідник']).trim(),
+    rehAt: kyivTime(p['Репетиція'] && p['Репетиція'].date && p['Репетиція'].date.start),
+    rehPlace: text(p['Місце репетиції']).trim(),
+    rehNote: text(p['Опис репетиції']).trim(),
     draft: parseJson(text(p['Сет-лист (чернетка)'])),
     published: parseJson(text(p['Сет-лист (опублікований)'])),
   };
@@ -524,6 +553,8 @@ function toClient(svc, ctx, rowsByService) {
   const out = {
     id: svc.id, date: svc.date, name: svc.name, type: svc.type,
     lead: names(svc.leadIds), leadIds: svc.leadIds.filter((i) => people.get(i) && people.get(i).name), mine, isLead, canEdit,
+    theme: svc.theme || '', preacher: svc.preacher || '',
+    rehAt: svc.rehAt || '', rehPlace: svc.rehPlace || '', rehNote: svc.rehNote || '',
   };
   if (!mine && !seeAll) return out;
   const known = (ids) => ids.filter((i) => people.get(i) && people.get(i).name);
@@ -551,5 +582,5 @@ const groupBy = (arr, f) => {
 module.exports = {
   DB, ROLES, notion, queryAll, text, rel, nid, richText, parseJson, cached, invalidate,
   logDelivery, loadDeliveries, verifyInitData, authUser, adminIds, loadPeople, loadSongs, loadSetRows, loadSetRowsFor, loadSetRowsOfSong, loadWindow, loadServicesLite,
-  currentPerson, toClient, groupBy, noteKey, parseDur, materialsOf, cleanItems, ytUrl, photoOf, touchVisit, loadAllServices, toHistory, loadRequests, resolveRequest, setlistState, computeStats,
+  currentPerson, toClient, groupBy, noteKey, parseDur, materialsOf, aboutProps, cleanItems, ytUrl, photoOf, touchVisit, loadAllServices, toHistory, loadRequests, resolveRequest, setlistState, computeStats,
 };

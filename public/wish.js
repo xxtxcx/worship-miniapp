@@ -32,11 +32,15 @@ function wishOpen(){
   S.stack.push({type:'wvote',pollId:W.poll.id,answers:m?Object.assign({},m.answers):{},comment:m?m.comment:'',busy:false});render()}
 
 /* Картка у «Графіку» та на порожній «Неділі» */
-function wishCard(){
+function wishCard(noAdmin){
   var W=S.wish;if(!W)return '';
   var p=W.poll,out='';
   if(p&&p.open){out+='<div class="card wcard"><div class="t2">'+esc(p.title)+'</div><div class="meta">'+(W.mine?'Відповідь надіслано. Змінити можна':'Проголосуй')+' до '+wShort(p.deadline)+' включно</div><button class="btn'+(W.mine?' soft':'')+' wide" style="margin-top:10px" data-wact="open">'+(W.mine?'Змінити відповідь':'Проголосувати')+'</button></div>'}
-  if(S.me.isAdmin){out+='<div class="schedbar">'+(p?'<button class="btn soft" data-wact="results">Побажання'+(W.admin?' · '+(W.admin.total-W.admin.waiting.length)+' з '+W.admin.total:'')+'</button>':'')+'<button class="btn ghost" data-wact="new">Зібрати побажання</button></div>'}
+  if(S.me.isAdmin&&!noAdmin){out+=wishAdmin()}
+  return out}
+function wishAdmin(){
+  var W=S.wish;if(!W||!S.me.isAdmin)return '';var p=W.poll,out='';
+  {out+='<div class="schedbar">'+(p?'<button class="btn soft" data-wact="results">Побажання'+(W.admin?' · '+(W.admin.total-W.admin.waiting.length)+' з '+W.admin.total:'')+'</button>':'')+'<button class="btn ghost" data-wact="new">Зібрати побажання</button></div>'}
   return out}
 
 /* ---------- Голосування ---------- */
