@@ -517,6 +517,12 @@ input,select,textarea,.search input,.sform input,.sform select,.pbar input{font-
 .rscrim{flex:1;border:0;background:transparent}
 .rpanel{background:var(--bg);color:var(--ink);border-radius:26px 26px 0 0;padding:16px 18px;padding-bottom:max(22px,env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;max-height:80%;overflow:auto;animation:sheetup .24s cubic-bezier(.32,.72,.25,1)}
 .rsheet.static .rpanel{animation:none}
+/* вкладка «Ще» */
+.mico{flex:none;width:44px;height:44px;border-radius:14px;background:var(--tile);color:var(--on-ink);display:grid;place-items:center}
+.mico svg{width:22px;height:22px}
+.mdate{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.mdate b{font-size:17px}
+.mdate small{font-size:12px}
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 .rhead{display:flex;align-items:center;gap:12px}
 .rhead h2{flex:1;margin:0;font-size:20px}
@@ -817,7 +823,7 @@ function weekStrip(){
   var out='';for(var i=0;i<42;i++){var k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),u=by[k],vis=u&&(u.mine||S.me.seeAll);
     out+='<button class="'+(u?'has':'')+(k===today?' today':'')+(k===next?' next':'')+'"'+(vis?' data-svc="'+u.id+'"':'')+' aria-label="'+fmt(k)+(u?', є служіння':'')+'"><small>'+wds(k)+'</small><b>'+d.getDate()+'</b></button>';d.setDate(d.getDate()+1)}
   return '<div class="week">'+out+'</div>'}
-var TAB_TITLES={sunday:'Наступне',rep:'Репертуар',cal:'Графік',admin:'Адмін'};
+var TAB_TITLES={sunday:'Найближче',rep:'Репертуар',cal:'Графік',more:'Ще'};
 function liveFab(svc){
   return svc&&shownItems(svc).some(function(x){return x.t==='song'})?'<button class="iconbtn liveround" data-live="'+svc.id+'" aria-label="Відкрити акорди сету" title="Відкрити акорди сету">'+ICON_LIVE+'</button>':''}
 function screenHead(){
@@ -837,7 +843,50 @@ function viewCal(){
    var inner=la+'<span class="rowmain"><span class="rowtitle">'+fmt(u.date).slice(0,5)+' · '+wds(u.date)+'</span><br><span class="rowsub">'+esc(u.type||'Служіння')+' · лід: '+esc(u.lead.join(', ')||'не призначений')+'</span>'+(u.theme?'<br><span class="rowsub abrow">«'+esc(u.theme)+'»</span>':'')+'</span>'+tag+(vis?'<span class="chev">›</span>':'');
    if(ed)return '<button class="row" data-sedit="'+u.id+'">'+inner.replace(/<span class="chev">›<\/span>$/,'')+'<span class="chev">✎</span></button>';
    return vis?'<button class="row" data-svc="'+u.id+'">'+inner+'</button>':'<div class="row">'+inner+'</div>'}).join('')+'</div></div>':'<div class="card"><div class="empty"><b>Служінь поки немає</b>Поки нічого не створено.</div></div>')
-   +(ed?'':wishAdmin()+bar)+'<div class="note">Лід-вокал служіння редагує сет-лист, решта складу бачить його для перегляду.</div>'+(tg&&tg.addToHomeScreen&&tg.initData?'<button class="btn soft wide" data-act="home">Додати на головний екран</button>':'')+(tg&&tg.requestFullscreen&&tg.initData&&/ios|android/.test(tg.platform)?'<button class="btn ghost wide" data-act="fs">'+(tg.isFullscreen?'Вийти з повного екрана':'На весь екран')+'</button>':'')+'</div>'}
+   +(ed?'':wishAdmin()+bar)+'<div class="note">Лід-вокал служіння редагує сет-лист, решта складу бачить його для перегляду.</div>'+'</div>'}
+
+/* ---------- «Ще»: усе рахується з уже завантажених даних, без нових запитів ---------- */
+var SVG_A='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+var ICON_SHIELD=SVG_A+'<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>';
+var ICON_STATS=SVG_A+'<path d="M5 20v-7M12 20V5M19 20v-11"/></svg>';
+var ICON_NOCH=SVG_A+'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>';
+var ICON_HOME=SVG_A+'<path d="M4 11 12 4l8 7M6 10v10h12V10"/></svg>';
+var ICON_FS=SVG_A+'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+function moreRow(attr,ico,title,sub){return '<button class="row" '+attr+'><span class="mico">'+ico+'</span><span class="rowmain"><span class="rowtitle">'+title+'</span>'+(sub?'<br><span class="rowsub">'+sub+'</span>':'')+'</span></button>'}
+function moreCard(title,rows){return '<div class="card">'+(title?'<h2>'+title+'</h2>':'')+'<div class="list">'+rows+'</div></div>'}
+function activeSongs(){return S.songs.filter(function(s){return s.status!=='Архів'})}
+/* Мої служіння: роль і репетиція, чого немає в «Графіку» */
+function myServiceRow(u){
+  var roles=(u.lineup||[]).filter(function(r){return(r.ids||[]).indexOf(S.me.id)>-1}).map(function(r){return r.role});
+  if(u.isLead)roles.unshift('лід');
+  var r=u.rehAt?rehInfo(u.rehAt):null;
+  return moreRow('data-svc="'+u.id+'"','<span class="mdate"><b>'+(+u.date.slice(8,10))+'</b><small>'+MON3[+u.date.slice(5,7)-1]+'</small></span>',
+    wd(u.date).replace(/^./,function(c){return c.toUpperCase()})+' · '+esc(u.type||'Служіння'),
+    (roles.length?esc(roles.join(', ')):'ви в складі')+(r&&!r.past?'<br>Репетиція: '+r.day+' · '+r.time:''))}
+function viewMore(){
+  var mine=S.services.filter(function(u){return u.mine}),noch=activeSongs().filter(function(s){return!s.hasChords}).length;
+  var app='';
+  if(tg&&tg.addToHomeScreen&&tg.initData)app+=moreRow('data-act="home"',ICON_HOME,'Додати на головний екран','');
+  if(tg&&tg.requestFullscreen&&tg.initData&&/ios|android/.test(tg.platform))app+=moreRow('data-act="fs"',ICON_FS,tg.isFullscreen?'Вийти з повного екрана':'На весь екран','');
+  return '<div class="pad">'+wishCard(true)
+    +(S.me.isAdmin?moreCard('',moreRow('data-act="openAdmin"',ICON_SHIELD,'Адмін','Служіння, доступ, дані, розсилки')):'')
+    +moreCard('Мої служіння',mine.length?mine.map(myServiceRow).join(''):'<div class="empty">У найближчі 30 днів вас немає в графіку.</div>')
+    +moreCard('Пісні',moreRow('data-mlist="plays"',ICON_STATS,'Що граємо часто й рідко','За всю історію сет-листів')
+      +moreRow('data-mlist="noch"',ICON_NOCH,'Пісні без акордів',noch?noch+' '+(noch%10===1&&noch%100!==11?'пісня':noch%10>1&&noch%10<5&&(noch%100<12||noch%100>14)?'пісні':'пісень'):'Акорди є в усіх'))
+    +(app?moreCard('Застосунок',app):'')+'</div>'}
+function mlistRows(l){
+  var noch=l.kind==='noch',least=l.order==='least';
+  if(!noch&&!S.countsDone&&!Object.keys(S.counts||{}).length)return S.countsErr?'<div class="card"><div class="empty"><b>Не вдалося порахувати</b>Перезапустіть застосунок і спробуйте ще раз.</div></div>':skel();
+  var list=activeSongs().filter(function(s){return noch?!s.hasChords:least||s.n>0}).sort(function(a,b){return(noch?0:least?a.n-b.n:b.n-a.n)||a.title.localeCompare(b.title,'en')});
+  if(!noch)list=list.slice(0,20);
+  if(!list.length)return '<div class="card"><div class="empty"><b>'+(noch?'Акорди є в усіх піснях':'Ще нічого не грали')+'</b></div></div>';
+  return '<div class="card"><div class="list">'+list.map(function(s){return '<button class="row" data-song="'+s.id+'">'+cover(s)+'<span class="rowmain"><span class="rowtitle">'+esc(s.title)+'</span><br><span class="rowsub">'+(noch?esc(s.artist||s.type||'—'):s.n?'грали '+s.n+'×':'ще не грали')+'</span></span><span class="key">'+esc(s.our||'–')+'</span></button>'}).join('')+'</div></div>'}
+function mlistLayer(l){
+  var seg=l.kind==='plays'?'<div class="seg" role="group" aria-label="Порядок"><button data-morder="most" aria-pressed="'+(l.order!=='least')+'">Найчастіше</button><button data-morder="least" aria-pressed="'+(l.order==='least')+'">Найрідше</button></div>':'';
+  return '<div class="layer" data-layer="mlist"><div class="lhead"><button class="iconbtn" data-back aria-label="Назад">←</button><div class="t">'+(l.kind==='noch'?'Без акордів':'Пісні в сетах')+'</div></div><div class="screen" id="mscreen"><div class="pad">'+seg+mlistRows(l)+'</div></div></div>'}
+function adminLayer(){
+  if(!S.me.isAdmin)return '';
+  return '<div class="layer" data-layer="admin"><div class="lhead"><button class="iconbtn" data-back aria-label="Назад">←</button><div class="t">Адмін</div></div><div class="screen" id="ascreen">'+viewAdmin()+'</div></div>'}
 
 var adminLoad=null;
 function ensureAdmin(){
@@ -1144,13 +1193,13 @@ function render(){
   if(S.err){app.innerHTML=S.err;return}
   if(!S.me){return}
   var ws=$('#wscreen'),wkeep=ws?ws.scrollTop:0,keep=0,sc=$('#screen');if(sc)keep=sc.scrollTop;var pk=$('#pscreen'),pkeep=pk?pk.scrollTop:0,sk=$('#sscreen'),skeep=sk?sk.scrollTop:0,prevDepth=S.lastDepth||0;
-  var layers=S.stack.map(function(l){return l.type==='song'?songLayer(l):l.type==='service'?serviceLayer(l):l.type==='live'?liveLayer(l):l.type==='reh'?rehLayer(l):l.type==='sched'?schedLayer():l.type==='ppick'?ppickLayer():l.type.charAt(0)==='w'?wishLayer(l):l.type==='build'?builderLayer():pickerLayer()}).join('');
-  var tabs=[['sunday','<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>','Наступне'],['rep','<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>','Репертуар'],['cal','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>','Графік']];if(S.me.isAdmin)tabs.push(['admin','<svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>','Адмін']);
+  var layers=S.stack.map(function(l){return l.type==='song'?songLayer(l):l.type==='service'?serviceLayer(l):l.type==='live'?liveLayer(l):l.type==='reh'?rehLayer(l):l.type==='sched'?schedLayer():l.type==='admin'?adminLayer():l.type==='mlist'?mlistLayer(l):l.type==='ppick'?ppickLayer():l.type.charAt(0)==='w'?wishLayer(l):l.type==='build'?builderLayer():pickerLayer()}).join('');
+  var tabs=[['sunday','<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>','Найближче'],['rep','<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>','Репертуар'],['cal','<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>','Графік'],['more','<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>','Ще']];
   var ti=Math.max(0,tabs.map(function(x){return x[0]}).indexOf(S.tab));
   var nav='<nav class="nav" id="nav" style="--n:'+tabs.length+';--i:'+ti+'"><i class="bubble" aria-hidden="true"></i>'+tabs.map(function(x){return '<button data-tab="'+x[0]+'"'+(S.tab===x[0]?' aria-current="page"':'')+'>'+x[1]+x[2]+'</button>'}).join('')+'</nav>';
   var fab=S.tab==='cal'&&S.calMode==='next'&&S.me.isAdmin?'<button class="hfab" data-snew aria-label="Нове служіння">＋</button>':'';
   var back=keepScroll();
-  app.innerHTML='<div class="screen" id="screen">'+screenHead()+(S.tab==='sunday'?viewSunday():S.tab==='rep'?viewRep():S.tab==='admin'&&S.me.isAdmin?viewAdmin():viewCal())+'</div>'+nav+fab+layers+'';
+  app.innerHTML='<div class="screen" id="screen">'+screenHead()+(S.tab==='sunday'?viewSunday():S.tab==='rep'?viewRep():S.tab==='more'?viewMore():viewCal())+'</div>'+nav+fab+layers+'';
   var ls=app.querySelectorAll(':scope > .layer');for(var li=0;li<ls.length&&li<prevDepth;li++)ls[li].classList.add('static');
   S.lastDepth=S.stack.length;
   back();
@@ -1197,7 +1246,7 @@ document.addEventListener('click',function(e){
   var yt=e.target.closest('[data-yt]');if(yt){e.preventDefault();e.stopPropagation();var u=yt.dataset.yt;if(tg&&tg.openLink)tg.openLink(u);else window.open(u,'_blank','noopener');return}
   var t=e.target.closest('button');if(!t)return;
   var top=S.stack[S.stack.length-1],d=t.dataset;
-  if(!t.disabled){if('lk' in d||'off' in d||'lgo' in d||'chip' in d||'acc' in d||'ntx' in d||'str' in d||'lfs' in d||'f' in d||'sort' in d||'tab' in d||'tab2' in d||'calmode' in d||'pp' in d||'slead' in d||'pubview' in d)hap('sel');else if('act' in d||'song' in d||'svc' in d||'hsvc' in d||'edit' in d||'add' in d||'copy' in d||'share' in d||'live' in d)hap('light')}
+  if(!t.disabled){if('lk' in d||'off' in d||'lgo' in d||'chip' in d||'acc' in d||'ntx' in d||'str' in d||'lfs' in d||'f' in d||'sort' in d||'tab' in d||'tab2' in d||'calmode' in d||'morder' in d||'pp' in d||'slead' in d||'pubview' in d)hap('sel');else if('act' in d||'song' in d||'svc' in d||'hsvc' in d||'edit' in d||'add' in d||'copy' in d||'share' in d||'live' in d||'mlist' in d)hap('light')}
   if('clearq' in d){S.q='';render();return}
   if(d.artist){S.tab='rep';S.stack=[];S.q=d.artist;S.f='Усі';render();return}
   if(d.calmode){S.calMode=d.calmode;render();if(d.calmode==='past'&&!S.hist.loaded)loadHistory(false);return}
@@ -1205,11 +1254,14 @@ document.addEventListener('click',function(e){
   if(d.hsvc){var hid=d.hsvc;if(S.past[hid]||svcById(hid)){S.stack.push({type:'service',id:hid});render();return}
     api('/api/history?id='+hid).then(function(r){S.past[hid]=r.service;S.stack.push({type:'service',id:hid});render()}).catch(function(){toast('Служіння недоступне')});return}
   if(d.pubview){var pv=d.pubview.split(':');S.pubView[pv[0]]=pv[1]==='1';render();return}
-  if(d.tab){var prevTab=S.tab;S.tab=d.tab;S.stack=[];S.q='';S.f='Усі';render();if(prevTab!==d.tab){var scr=document.getElementById('screen');if(scr){scr.classList.add('tabfade')}}if(d.tab==='admin')openAdmin();return}
+  if(d.tab){var prevTab=S.tab;S.tab=d.tab;S.stack=[];S.q='';S.f='Усі';render();if(prevTab!==d.tab){var scr=document.getElementById('screen');if(scr){scr.classList.add('tabfade')}}return}
   if(d.song){var L={type:'song',id:d.song,key:d.key,tab:'text',off:0};S.stack.push(L);render();loadSong(d.song,L);return}
   if(d.svc){S.stack.push({type:'service',id:d.svc});render();return}
   if('back' in d){goBack();return}
   if(d.tab2){top.tab=d.tab2;updateSong(top);return}
+  if(d.act==='openAdmin'){S.stack.push({type:'admin'});openAdmin();return}
+  if(d.mlist){S.stack.push({type:'mlist',kind:d.mlist,order:'most'});render();return}
+  if(d.morder){top.order=d.morder;render();var ms=$('#mscreen');if(ms)ms.scrollTop=0;return}
   if(d.act==='schedEdit'){S.schedEdit=!S.schedEdit;render();return}
   if('snew' in d){S.sched=schedFrom(null);var last=S.services.slice(-1)[0];S.sched.date=nextSunday(last?last.date:'');S.stack.push({type:'sched'});render();return}
   if(d.sedit){var su=S.services.filter(function(u){return u.id===d.sedit})[0];S.sched=schedFrom(su);S.stack.push({type:'sched'});render();return}
@@ -1301,7 +1353,7 @@ function applyBoot(r){
 var uid=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user?tg.initDataUnsafe.user.id:0,BOOT_KEY='boot1';
 var cachedBoot=uid?lsGet(BOOT_KEY):null;
 if(cachedBoot&&cachedBoot.uid===uid&&Date.now()-cachedBoot.t<7*864e5){applyBoot(cachedBoot.r);S.counts=cachedBoot.counts||{};S.songs.forEach(function(x){if(S.counts[x.id])x.n=S.counts[x.id]});render()}
-function loadCounts(){api('/api/counts').then(function(c){S.counts=c.counts;S.songs.forEach(function(x){x.n=c.counts[x.id]||0});render();if(uid)lsSet(BOOT_KEY,{uid:uid,t:Date.now(),r:{me:S.me,songs:S.songs,services:S.services,people:S.people},counts:c.counts})}).catch(function(){})}
+function loadCounts(){api('/api/counts').then(function(c){S.counts=c.counts;S.countsDone=true;S.songs.forEach(function(x){x.n=c.counts[x.id]||0});render();if(uid)lsSet(BOOT_KEY,{uid:uid,t:Date.now(),r:{me:S.me,songs:S.songs,services:S.services,people:S.people},counts:c.counts})}).catch(function(){S.countsErr=true;render()})}
 api('/api/bootstrap').then(function(r){
   applyBoot(r);render();
   if(uid)lsSet(BOOT_KEY,{uid:uid,t:Date.now(),r:{me:S.me,songs:S.songs,services:S.services,people:S.people},counts:S.counts||{}});

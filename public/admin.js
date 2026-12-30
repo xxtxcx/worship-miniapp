@@ -1,5 +1,5 @@
 'use strict';
-/* Адмінка: завантажується лише адміну, коли він відкриває вкладку «Адмін». Решта команди цього файлу не отримує. */
+/* Адмінка: завантажується лише адміну, коли він відкриває «Ще» → «Адмін». Решта команди цього файлу не отримує. */
 (function(){var st=document.createElement('style');st.textContent=".bar{display:block;height:5px;border-radius:3px;background:var(--surface2);margin:6px 0 4px;overflow:hidden}\n.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}\ndetails.gap summary{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;font-weight:600;cursor:pointer;list-style:none}\ndetails.gap summary::-webkit-details-marker{display:none}\ndetails.gap summary b{font-family:var(--font-mono);color:var(--ink2)}\n.gaplist{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px}\n.chip2{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:99px;padding:5px 10px;font-size:13px}";document.head.appendChild(st)})();
 function ago(iso,now){
   if(!iso)return 'ще не заходив(ла)';
